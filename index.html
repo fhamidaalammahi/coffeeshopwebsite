@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Honey & Mint Coffee Roasters | Artisanal Espresso & Pastry</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Plus+Jakarta+Sans:ital,wght@0,300;0,500;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Matter.js Physics Engine -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    
+    <style>
+        :root {
+            --brand-primary: #8C624E;   /* Rich Roasted Espresso */
+            --brand-accent: #E2979C;    /* Soft Rose Bloom */
+            --brand-mint: #D1E5DE;      /* Delicate Sweet Mint */
+            --brand-cream: #FAF6F0;     /* Warm Cream Foam */
+            --text-main: #2C2523;       /* Deep Charcoal Cocoa */
+            --text-muted: #6E625F;      /* Soft Earthy Gray */
+            
+            --shadow-sm: 0 2px 8px rgba(44, 37, 35, 0.04);
+            --shadow-md: 0 12px 30px rgba(44, 37, 35, 0.06);
+            --shadow-inset: inset 0 -3px 0px rgba(44, 37, 35, 0.05);
+            --glass-bg: rgba(255, 255, 255, 0.85);
+            --border-style: 1px solid rgba(255, 255, 255, 0.7);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: var(--text-main);
+            min-height: 100vh;
+            background-color: var(--brand-cream);
+            overflow-x: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- PHYSICS INTERACTION LAYER --- */
+        #physics-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* --- APPLICATION CONTAINER SYSTEM --- */
+        .app-layout-wrapper {
+            position: relative;
+            z-index: 10;
+            pointer-events: none; 
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        /* --- HEADER & NAVIGATION --- */
+        header {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            background: rgba(250, 246, 240, 0.65);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(140, 98, 78, 0.08);
+            pointer-events: auto; 
+        }
+
+        .utility-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 10%;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--text-muted);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.5);
+            width: 100%;
+        }
+        
+        .utility-left {
+            display: flex;
+            flex-wrap: wrap;
+        }
+        
+        .utility-left span { margin-right: 20px; }
+        
+        .utility-right a {
+            color: var(--text-muted);
+            text-decoration: none;
+            margin-left: 20px;
+            transition: color 0.2s;
+        }
+        .utility-right a:hover { color: var(--brand-primary); }
+
+        .main-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 10%;
+            gap: 20px;
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .brand-identity {
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .logo-main {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: var(--brand-primary);
+            line-height: 1.1;
+        }
+
+        .logo-sub {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--brand-accent);
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        .nav-menu-wrapper {
+            display: flex;
+            gap: 4px;
+            background: rgba(255, 255, 255, 0.7);
+            padding: 5px;
+            border-radius: 30px;
+            box-shadow: var(--shadow-sm);
+            border: var(--border-style);
+        }
+
+        .nav-link-btn {
+            background: transparent;
+            border: none;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            padding: 10px 22px;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            white-space: nowrap;
+        }
+
+        .nav-link-btn:hover { color: var(--brand-primary); }
+
+        .nav-link-btn.active {
+            background: white;
+            color: var(--brand-primary);
+            box-shadow: 0 4px 12px rgba(140, 98, 78, 0.12);
+        }
+
+        .order-pill-btn {
+            background: var(--brand-primary);
+            color: white;
+            border: none;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 700;
+            font-size: 0.9rem;
+            padding: 12px 26px;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(140, 98, 78, 0.2);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .order-pill-btn:hover {
+            background: #734F3E;
+            transform: translateY(-1px);
+        }
+
+        /* --- ROUTED VIEW CONTAINER PANEL --- */
+        main {
+            flex: 1;
+            padding: 40px 10% 60px 10%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .page-container {
+            display: none; 
+            width: 100%;
+            max-width: 950px;
+            margin: 0 auto;
+            pointer-events: auto; 
+            animation: viewReveal 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .page-container.active {
+            display: block;
+        }
+
+        @keyframes viewReveal {
+            0% { opacity: 0; transform: scale(0.98) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .premium-card {
+            background: var(--glass-bg);
+            border: var(--border-style);
+            padding: 50px 60px;
+            border-radius: 32px;
+            box-shadow: var(--shadow-md);
+            backdrop-filter: blur(20px);
+        }
+
+        /* --- CORE PAGE STYLING --- */
+        .hero-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 3.4rem;
+            color: var(--brand-primary);
+            text-align: center;
+            line-height: 1.15;
+            margin-bottom: 24px;
+        }
+
+        .hero-subtitle {
+            text-align: center;
+            font-size: 1.15rem;
+            color: var(--text-muted);
+            margin-bottom: 40px;
+            line-height: 1.6;
+            max-width: 650px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .center-action { display: flex; justify-content: center; }
+
+        .action-cta {
+            background: var(--brand-accent);
+            color: white;
+            border: none;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.2rem;
+            padding: 18px 40px;
+            border-radius: 50px;
+            box-shadow: 0 6px 0px #C97A53, 0 10px 20px rgba(0, 0, 0, 0.08);
+            transition: all 0.1s ease;
+        }
+
+        .action-cta:hover {
+            transform: translateY(2px);
+            box-shadow: 0 4px 0px #C97A53, 0 6px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .action-cta:active {
+            transform: translateY(6px);
+            box-shadow: 0 0px 0px #C97A53;
+        }
+
+        .section-headline {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 2.4rem;
+            color: var(--brand-primary);
+            text-align: center;
+            margin-bottom: 8px;
+        }
+        .section-sub {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 40px;
+        }
+
+        /* --- MENU COMPONENT --- */
+        .menu-layout-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+        }
+
+        .category-group-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.3rem;
+            color: var(--brand-primary);
+            background: var(--brand-mint);
+            display: inline-block;
+            padding: 6px 18px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+        }
+
+        .menu-row-item {
+            background: rgba(255, 255, 255, 0.65);
+            padding: 24px;
+            border-radius: 20px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-bottom: 16px;
+        }
+
+        .menu-row-item:hover {
+            transform: translateY(-3px);
+            border-color: var(--brand-accent);
+            background: white;
+            box-shadow: var(--shadow-md);
+        }
+
+        .menu-item-hdr {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: var(--text-main);
+        }
+
+        .menu-item-detail {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+            line-height: 1.4;
+        }
+
+        /* --- SOURCING COMPONENT --- */
+        .sourcing-hero { text-align: center; max-width: 700px; margin: 0 auto; }
+        .sourcing-hero p { margin-bottom: 20px; line-height: 1.6; font-size: 1.05rem; text-align: center;}
+        .metrics-bar { display: flex; justify-content: space-around; margin-top: 40px; flex-wrap: wrap; gap: 20px; }
+        .metric-card {
+            background: white;
+            padding: 24px 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+            flex: 1;
+            min-width: 180px;
+        }
+        .metric-num { font-family: 'Fredoka', sans-serif; font-size: 2rem; color: var(--brand-primary); }
+        .metric-lbl { font-size: 0.85rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-top: 4px; }
+
+        /* --- STORES COMPONENT --- */
+        .locations-container { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 20px; }
+        .location-box { background: white; padding: 30px; border-radius: 24px; box-shadow: var(--shadow-sm); }
+        .location-box h3 { font-family: 'Fredoka', sans-serif; color: var(--brand-primary); margin-bottom: 10px; }
+        .location-box p { font-size: 0.95rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 8px; }
+
+        /* --- TRANSACTION MODAL --- */
+        .modal-screen {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(44, 37, 35, 0.25);
+            backdrop-filter: blur(6px);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-body {
+            background: var(--brand-cream);
+            border: 4px solid white;
+            padding: 40px;
+            border-radius: 32px;
+            box-shadow: var(--shadow-md);
+            text-align: center;
+            max-width: 420px;
+            width: 90%;
+        }
+
+        .modal-badge { font-size: 3rem; margin-bottom: 12px; }
+
+        .dismiss-modal-btn {
+            margin-top: 28px;
+            background: var(--brand-mint);
+            border: none;
+            padding: 12px 30px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1rem;
+            color: var(--text-main);
+            border-radius: 20px;
+            cursor: pointer;
+            box-shadow: var(--shadow-inset);
+        }
+
+        /* --- RESPONSIVE ENGINE --- */
+        @media (max-width: 950px) {
+            .utility-nav {
+                justify-content: center;
+                padding: 8px 1rem;
+                text-align: center;
+            }
+
+            .utility-left {
+                justify-content: center;
+                width: 100%;
+            }
+
+            /* Clear phone view margin collision for secondary metadata */
+            .utility-left span:last-child {
+                margin-right: 0;
+            }
+            
+            .utility-right {
+                display: none; /* Strip secondary utilities to retain single-line balance */
+            }
+
+            .main-nav {
+                flex-direction: column;
+                align-items: center;
+                padding: 16px 1.5rem;
+                gap: 14px;
+            }
+
+            .brand-identity {
+                align-items: center;
+                text-align: center;
+            }
+
+            .nav-menu-wrapper {
+                width: 100%;
+                justify-content: flex-start;
+                overflow-x: auto;
+                overflow-y: hidden;
+                padding: 4px;
+                border-radius: 20px;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+            }
+            
+            .nav-menu-wrapper::-webkit-scrollbar {
+                display: none;
+            }
+
+            .nav-link-btn {
+                padding: 10px 18px;
+                font-size: 0.9rem;
+                flex: 1 0 auto;
+                text-align: center;
+                border-radius: 16px;
+            }
+
+            .order-pill-btn {
+                width: 100%;
+                text-align: center;
+                padding: 12px;
+                font-size: 0.95rem;
+            }
+
+            main {
+                padding: 20px 1rem 40px 1rem;
+            }
+
+            .premium-card {
+                padding: 35px 20px;
+                border-radius: 24px;
+            }
+
+            .hero-title {
+                font-size: 2.2rem;
+            }
+
+            .hero-subtitle {
+                font-size: 1rem;
+                margin-bottom: 28px;
+            }
+
+            .section-headline {
+                font-size: 1.8rem;
+            }
+
+            .menu-layout-grid,
+            .locations-container {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .utility-left span:first-child {
+                margin-right: 0;
+            }
+            .utility-left span:not(:first-child) {
+                display: none; /* On ultra-small devices, prioritize the delivery alert alone */
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background Physics Sim Frame Layer -->
+    <div id="physics-canvas"></div>
+
+    <!-- UI Core Layout Router Wrapper -->
+    <div class="app-layout-wrapper">
+        
+        <header>
+            <!-- Navbar Row 1: Responsive Announcement Banner -->
+            <div class="utility-nav">
+                <div class="utility-left">
+                    <span>📍 Free local delivery within 3 miles</span>
+                    <span>📞 (555) 234-7890</span>
+                </div>
+                <div class="utility-right">
+                    <a href="#careers">Careers</a>
+                    <a href="#wholesale">Wholesale Supply</a>
+                    <a href="#account">Club Rewards Account</a>
+                </div>
+            </div>
+
+            <!-- Navbar Row 2: Fully Adaptive Flex Router Navigation Engine -->
+            <div class="main-nav">
+                <div class="brand-identity" onclick="navigateToPage('home')">
+                    <span class="logo-main">Honey & Mint</span>
+                    <span class="logo-sub">Coffee Roasters</span>
+                </div>
+                
+                <div class="nav-menu-wrapper">
+                    <button class="nav-link-btn active" id="tab-home" onclick="navigateToPage('home')">Home</button>
+                    <button class="nav-link-btn" id="tab-menu" onclick="navigateToPage('menu')">Menu</button>
+                    <button class="nav-link-btn" id="tab-sourcing" onclick="navigateToPage('sourcing')">Sourcing</button>
+                    <button class="nav-link-btn" id="tab-stores" onclick="navigateToPage('stores')">Cafes</button>
+                </div>
+
+                <button class="order-pill-btn" onclick="navigateToPage('menu')">Order Pickup</button>
+            </div>
+        </header>
+
+        <!-- Main Display Frame System -->
+        <main>
+            <!-- PAGE 1: HOME -->
+            <div id="view-home" class="page-container active">
+                <div class="premium-card">
+                    <h1 class="hero-title">Artisanal roasting. Crafted for gentle mornings.</h1>
+                    <p class="hero-subtitle">Step away from the rush. Discover an intentional palette of single-origin pour-overs, delicate flower-infused lattes, and small-batch pastries.</p>
+                    <div class="center-action">
+                        <button class="action-cta" onclick="navigateToPage('menu')">Explore The Menu ✨</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE 2: MENU -->
+            <div id="view-menu" class="page-container">
+                <div class="premium-card">
+                    <h2 class="section-headline">The Daily Menu</h2>
+                    <p class="section-sub">Select any item to pre-order for rapid house collection.</p>
+                    
+                    <div class="menu-layout-grid">
+                        <div>
+                            <div class="category-group-title">Signature Espresso</div>
+                            <div class="menu-row-item" onclick="triggerOrderProcess('Lavender Honey Latte')">
+                                <div class="menu-item-hdr"><span>Lavender Honey Latte</span><span>$5.75</span></div>
+                                <div class="menu-item-detail">Double shot espresso, wild organic honey, oat milk, misted with lavender blossom extract.</div>
+                            </div>
+                            <div class="menu-row-item" onclick="triggerOrderProcess('Matcha Cloud Foam Chiller')">
+                                <div class="menu-item-hdr"><span>Matcha Cloud Foam Chiller</span><span>$6.00</span></div>
+                                <div class="menu-item-detail">Pure stone-ground Uji matcha floating cleanly over organic plant milk, vanilla sweet cream cold foam finish.</div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <div class="category-group-title">Bakeshop Patisserie</div>
+                            <div class="menu-row-item" onclick="triggerOrderProcess('Strawberry Cream Crumb Scone')">
+                                <div class="menu-item-hdr"><span>Strawberry Cream Scone</span><span>$4.50</span></div>
+                                <div class="menu-item-detail">Flaky butter-crumb base folded with fresh field berries, finished with vanilla bean glaze.</div>
+                            </div>
+                            <div class="menu-row-item" onclick="triggerOrderProcess('Toasted Pistachio Rose Roll')">
+                                <div class="menu-item-hdr"><span>Pistachio Rose Roll</span><span>$5.00</span></div>
+                                <div class="menu-item-detail">Pillowy brioche dough spiraled with house-roasted pistachio butter, signature light rosewater glaze.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE 3: SOURCING -->
+            <div id="view-sourcing" class="page-container">
+                <div class="premium-card sourcing-hero">
+                    <h2 class="section-headline">Direct Trade, Honest Coffee</h2>
+                    <p>We believe great coffee requires a sustainable baseline. We source 100% of our coffee beans through direct-trade agreements, paying an average of 40% above fair-trade commodity standards directly to estate growers in Colombia, Ethiopia, and Sumatra.</p>
+                    <p>Every small-batch bean is meticulously roasted inside our zero-emission eco-roastery, maximizing deep flavor complexities while remaining gentle on the environment.</p>
+                    
+                    <div class="metrics-bar">
+                        <div class="metric-card">
+                            <div class="metric-num">100%</div>
+                            <div class="metric-lbl">Direct Farm Sourced</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-num">Zero</div>
+                            <div class="metric-lbl">Roaster Carbon Output</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-num">+40%</div>
+                            <div class="metric-lbl">Above Fair Trade</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE 4: CAFES & HOURS -->
+            <div id="view-stores" class="page-container">
+                <div class="premium-card">
+                    <h2 class="section-headline">Our Neighborhood Cafes</h2>
+                    <p class="section-sub">Bright, lush sanctuaries filled with live climbing ivy, rich oak seating, and quiet nooks.</p>
+                    
+                    <div class="locations-container">
+                        <div class="location-box">
+                            <h3>The Meadow Flagship</h3>
+                            <p>📍 777 Pastel Meadow Lane, Suite A</p>
+                            <p>⏱ Weekdays: 6:30 AM – 7:00 PM</p>
+                            <p>⏱ Weekends: 8:00 AM – 6:00 PM</p>
+                            <p style="font-size: 0.85rem; font-style: italic; margin-top: 10px; color: var(--brand-accent);">⚡ Full kitchen, indoor greenhouse lounge.</p>
+                        </div>
+                        <div class="location-box">
+                            <h3>Downtown Espresso Bar</h3>
+                            <p>📍 102 Cocoa Boulevard</p>
+                            <p>⏱ Weekdays: 6:00 AM – 5:00 PM</p>
+                            <p>⏱ Weekends: Closed</p>
+                            <p style="font-size: 0.85rem; font-style: italic; margin-top: 10px; color: var(--brand-accent);">⚡ Fast pickup kiosk, roasted bean retail depot.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ORDER DIALOG WINDOW -->
+    <div class="modal-screen" id="cartDialog">
+        <div class="modal-body">
+            <div class="modal-badge">☕</div>
+            <h3 id="dialogItemLabel" style="font-family:'Fredoka'; font-size:1.6rem; color:var(--text-main); margin-bottom:12px;">Item Staged</h3>
+            <p style="font-size: 0.95rem; font-weight: 500; color: var(--text-muted);">Excellent choice. Your item has been sent to our ticket counter. Simply let our barista know your name when you step inside.</p>
+            <button class="dismiss-modal-btn" onclick="closeOrderProcess()">Got it, thanks!</button>
+        </div>
+    </div>
+
+    <!-- APPLICATION CONTROLLERS -->
+    <script>
+        // --- 4-PAGE DECOUPLED VIEWS ROUTER SYSTEM ---
+        function navigateToPage(targetPageKey) {
+            document.querySelectorAll('.page-container').forEach(panel => panel.classList.remove('active'));
+            document.querySelectorAll('.nav-link-btn').forEach(button => button.classList.remove('active'));
+
+            document.getElementById('view-' + targetPageKey).classList.add('active');
+            
+            const selectedTabButton = document.getElementById('tab-' + targetPageKey);
+            if(selectedTabButton) selectedTabButton.classList.add('active');
+            
+            window.scrollTo({top: 0, behavior: 'smooth'});
+        }
+
+        // --- MATTER.JS BACKGROUND PHYSICS ARCHITECTURE ---
+        const { Engine, Render, Runner, Bodies, Composite, Events } = Matter;
+        const engine = Engine.create();
+        engine.gravity.y = 0.25; 
+
+        const canvasViewport = document.getElementById('physics-canvas');
+        const rendererEngine = Render.create({
+            element: canvasViewport,
+            engine: engine,
+            options: {
+                width: window.innerWidth,
+                height: window.innerHeight,
+                wireframes: false,
+                background: '#FAF6F0'
+            }
+        });
+
+        Render.run(rendererEngine);
+        const engineRunner = Runner.create();
+        Runner.run(engineRunner, engine);
+
+        let groundPlate = Bodies.rectangle(window.innerWidth/2, window.innerHeight + 20, window.innerWidth, 40, { isStatic: true });
+        Composite.add(engine.world, groundPlate);
+
+        const organicBeanColors = ['#6F4E37', '#5C3A21', '#8B5A2B', '#A0522D', '#CD853F'];
+        const vectorStickerLabels = ['☕', '🥐', '✨', '🌸', '🌿', '🧸', '🥖'];
+
+        function instantiateCoffeeBean() {
+            const widthX = Math.random() * 3 + 8; 
+            const heightY = Math.random() * 4 + 11; 
+            const spawnX = Math.random() * window.innerWidth;
+            const chosenTone = organicBeanColors[Math.floor(Math.random() * organicBeanColors.length)];
+            
+            const physicalBean = Bodies.circle(spawnX, -30, heightY, {
+                restitution: 0.25, 
+                friction: 0.2,    
+                render: {
+                    fillStyle: chosenTone,
+                    strokeStyle: 'rgba(255,255,255,0.15)',
+                    lineWidth: 1
+                }
+            });
+
+            physicalBean.isBeanObject = true;
+            physicalBean.rx = widthX;
+            physicalBean.ry = heightY;
+            Composite.add(engine.world, physicalBean);
+        }
+
+        function instantiateSticker() {
+            const spawnX = Math.random() * window.innerWidth;
+            const labelSym = vectorStickerLabels[Math.floor(Math.random() * vectorStickerLabels.length)];
+            const spatialRadius = Math.random() * 5 + 14; 
+            
+            const physicalSticker = Bodies.circle(spawnX, -30, spatialRadius, {
+                restitution: 0.4,
+                friction: 0.12,
+                render: {
+                    fillStyle: '#FFFFFF',
+                    strokeStyle: '#E2979C',
+                    lineWidth: 2
+                }
+            });
+
+            physicalSticker.isStickerObject = true;
+            physicalSticker.emojiChar = labelSym;
+            physicalSticker.radius = spatialRadius;
+            Composite.add(engine.world, physicalSticker);
+        }
+
+        Events.on(rendererEngine, 'afterRender', function() {
+            const canvasCtx = rendererEngine.context;
+            const collectedBodies = Composite.allBodies(engine.world);
+
+            collectedBodies.forEach(bodyItem => {
+                if (bodyItem.isStatic) return;
+
+                const { x, y } = bodyItem.position;
+                const bodyRotation = bodyItem.angle;
+                
+                canvasCtx.save();
+                canvasCtx.translate(x, y);
+                canvasCtx.rotate(bodyRotation);
+
+                if (bodyItem.isBeanObject) {
+                    canvasCtx.beginPath();
+                    canvasCtx.moveTo(0, -bodyItem.ry + 2);
+                    canvasCtx.bezierCurveTo(
+                        -bodyItem.rx * 0.4, -bodyItem.ry * 0.25, 
+                        bodyItem.rx * 0.4, bodyItem.ry * 0.25, 
+                        0, bodyItem.ry - 2
+                    );
+                    canvasCtx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+                    canvasCtx.lineWidth = 1.25;
+                    canvasCtx.stroke();
+                } else if (bodyItem.isStickerObject) {
+                    canvasCtx.font = `${bodyItem.radius * 1.15}px 'Fredoka'`;
+                    canvasCtx.textAlign = 'center';
+                    canvasCtx.textBaseline = 'middle';
+                    canvasCtx.fillText(bodyItem.emojiChar, 0, 1);
+                }
+                
+                canvasCtx.restore();
+            });
+        });
+
+        const targetCapacity = window.innerWidth < 600 ? 35 : 70;
+        let generatedVolume = 0;
+        const creationInterval = setInterval(() => {
+            if (generatedVolume < targetCapacity) {
+                if (Math.random() > 0.35) {
+                    instantiateCoffeeBean();
+                } else {
+                    instantiateSticker();
+                }
+                generatedVolume++;
+            } else {
+                clearInterval(creationInterval);
+            }
+        }, 220);
+
+        window.addEventListener('resize', () => {
+            Matter.Body.setPosition(groundPlate, { x: window.innerWidth/2, y: window.innerHeight + 20 });
+            rendererEngine.options.width = window.innerWidth;
+            rendererEngine.options.height = window.innerHeight;
+        });
+
+        // --- ACTION HANDLERS ---
+        function triggerOrderProcess(itemNameValue) {
+            document.getElementById('dialogItemLabel').innerText = "Staged: " + itemNameValue;
+            document.getElementById('cartDialog').style.display = 'flex';
+        }
+
+        function closeOrderProcess() {
+            document.getElementById('cartDialog').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
